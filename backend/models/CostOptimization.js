@@ -137,6 +137,10 @@ class CostOptimization {
     if (!this.resourceId) {
       errors.push('resourceId is required');
     }
+
+    if (typeof this.accountId !== 'string' || !/^\d{12}$/.test(this.accountId)) {
+      errors.push('accountId must be a valid 12-digit AWS account ID');
+    }
     
     if (!this.optimizationType) {
       errors.push('optimizationType is required');
