@@ -22,7 +22,7 @@ class ResourceInventory {
     this.resourceId = data.resourceId || '';
     this.resourceType = ResourceInventory._normalizeResourceType(data.resourceType || ''); // 'ec2', 'rds', 'lambda', 's3', 'ebs', 'elb', 'cloudwatch'
     this.region = data.region || '';
-    this.accountId = data.accountId || '123456789012';
+    this.accountId = data.accountId || null;
     this.timestamp = data.timestamp || new Date().toISOString();
     
     // Cost and utilization data
