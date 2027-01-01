@@ -73,6 +73,10 @@ class ResourceInventory {
     if (!this.region) {
       errors.push('region is required');
     }
+
+    if (typeof this.accountId !== 'string' || !/^\d{12}$/.test(this.accountId)) {
+      errors.push('accountId must be a valid 12-digit AWS account ID');
+    }
     
     if (typeof this.currentCost !== 'number' || this.currentCost < 0) {
       errors.push('currentCost must be a non-negative number');
