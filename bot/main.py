@@ -774,7 +774,7 @@ class AdvancedFinOpsOrchestrator:
                         try:
                             account_id = self.aws_config.get_account_id()
                         except Exception:
-                            account_id = "123456789012"
+                            account_id = None
                             
                         # Validate resource data before sending
                         validated_resources = []
@@ -977,7 +977,7 @@ class AdvancedFinOpsOrchestrator:
                     try:
                         account_id = self.aws_config.get_account_id()
                     except Exception:
-                        account_id = "123456789012"
+                        account_id = None
                         
                     # Validate and send optimization data
                     all_optimizations = []
@@ -1101,7 +1101,7 @@ class AdvancedFinOpsOrchestrator:
                     try:
                         account_id = self.aws_config.get_account_id()
                     except Exception:
-                        account_id = "123456789012"
+                        account_id = None
                         
                     # Validate and send anomaly data
                     anomalies_to_send = []
@@ -1344,7 +1344,7 @@ class AdvancedFinOpsOrchestrator:
                     try:
                         account_id = self.aws_config.get_account_id()
                     except Exception:
-                        account_id = "123456789012"
+                        account_id = None
                         
                     # Helper: translate budget_manager snake_case keys to backend camelCase
                     def _to_camel_budget(b):
