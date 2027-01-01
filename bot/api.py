@@ -1,137 +1,127 @@
-from flask import Flask, jsonify
-from datetime import datetime
+import hmac
+import logging
+import os
+from datetime import datetime, timezone
+
+from flask import Flask, jsonify, request
 from main import AdvancedFinOpsOrchestrator
 
 app = Flask(__name__)
+logger = logging.getLogger(__name__)
 
-# Initialize orchestrator ONCE (important for performance)
-orchestrator = AdvancedFinOpsOrchestrator(
-    region="us-east-1",
-    dry_run=True
-)
+# The Python API is an internal service. Configure the same token on the
+# Node.js backend and Python service; never commit the token to source control.
+@app.before_request
+def require_service_token():
+    if request.endpoint == "health":
+        return None
+
+    expected = os.getenv("FINOPS_SERVICE_TOKEN", "")
+    supplied = request.headers.get("Authorization", "")
+    supplied = supplied[7:] if supplied.startswith("Bearer ") else ""
+
+    if not expected:
+        return jsonify({"success": False, "message": "Service authentication is not configured"}), 503
+    if not supplied or not hmac.compare_digest(supplied, expected):
+        return jsonify({"success": False, "message": "Unauthorized"}), 401
+    return None
+
+
+# Always start the API orchestrator in dry-run mode. Live execution is not
+# exposed through HTTP endpoints.
+orchestrator = AdvancedFinOpsOrchestrator(region="us-east-1", dry_run=True)
 
 
 @app.route("/health", methods=["GET"])
 def health():
-    return {
+    return jsonify({
         "status": "ok",
         "service": "finops-bot",
-        "time": datetime.utcnow().isoformat()
-    }
+        "time": datetime.now(timezone.utc).isoformat()
+    })
 
 
 @app.route("/dashboard", methods=["GET"])
 def dashboard():
+    """Return measured discovery and recommendation counts only.
+
+    Actual spend is intentionally unavailable until a real Cost Explorer
+    collection path is wired into this endpoint. Potential savings are not
+    reported as realised savings or total cost.
     """
-    Fully bot-driven dashboard endpoint
-    Backend -> Python bot -> AWS / ML / Analysis
-    """
+    try:
+        discovery = orchestrator.run_discovery()
+        optimization = orchestrator.run_optimization_analysis()
+        anomaly_results = orchestrator.run_anomaly_detection()
+        budget_results = orchestrator.run_budget_management()
 
-    print("🔥 DASHBOARD REQUEST RECEIVED BY PYTHON BOT")
+        anomalies = anomaly_results.get("anomalies_detected", [])
+        if not isinstance(anomalies, list):
+            anomalies = []
 
-    # ---------------------------
-    # 1️⃣ Resource discovery
-    # ---------------------------
-    discovery = orchestrator.run_discovery()
-    resource_count = discovery.get("resources_discovered", 0)
+        budget_summary = budget_results.get("budget_summary", {})
+        potential_savings = optimization.get("potential_monthly_savings")
 
-    # ---------------------------
-    # 2️⃣ Optimization analysis
-    # ---------------------------
-    optimization = orchestrator.run_optimization_analysis()
-    optimization_count = optimization.get("optimizations_found", 0)
-    monthly_savings = optimization.get("potential_monthly_savings", 0.0)
+        return jsonify({
+            "success": True,
+            "source": "python-finops-bot",
+            "data": {
+                "totalCost": None,
+                "monthlySavings": None,
+                "potentialMonthlySavings": potential_savings,
+                "optimizationOpportunities": optimization.get("optimizations_found"),
+                "activeAnomalies": len(anomalies),
+                "resourceCount": discovery.get("resources_discovered"),
+                "budgetUtilization": budget_summary.get("average_utilization"),
+                "dataStatus": "partial",
+                "unavailableMetrics": ["totalCost", "realisedMonthlySavings"],
+                "lastUpdated": datetime.now(timezone.utc).isoformat()
+            }
+        })
+    except Exception:
+        logger.exception("Dashboard data collection failed")
+        return jsonify({
+            "success": False,
+            "source": "python-finops-bot",
+            "message": "Dashboard data collection failed",
+            "data": {}
+        }), 500
 
-    # ---------------------------
-    # 3️⃣ Anomaly detection
-    # ---------------------------
-    anomaly_results = orchestrator.run_anomaly_detection()
-    active_anomalies = anomaly_results.get("anomalies_detected", 0)
-    anomaly_cost_impact = anomaly_results.get("total_cost_impact", 0.0)
-
-    # ---------------------------
-    # 4️⃣ Budget management
-    # ---------------------------
-    budget_results = orchestrator.run_budget_management()
-    budget_summary = budget_results.get("budget_summary", {})
-
-    budget_utilization = budget_summary.get(
-        "average_utilization", 0.0
-    )
-
-    # ---------------------------
-    # 5️⃣ Total cost (AWS Cost Explorer – placeholder hook)
-    # ---------------------------
-    # NOTE:
-    # You already have AWSConfig wired.
-    # This is the CORRECT place to plug Cost Explorer later.
-    total_cost = anomaly_cost_impact + monthly_savings * 3  # temporary safe estimate
-
-    # ---------------------------
-    # Final dashboard payload
-    # ---------------------------
-    dashboard_data = {
-        "totalCost": round(total_cost, 2),
-        "monthlySavings": round(monthly_savings, 2),
-        "optimizationOpportunities": optimization_count,
-        "activeAnomalies": active_anomalies,
-        "resourceCount": resource_count,
-        "budgetUtilization": round(budget_utilization, 2),
-        "lastUpdated": datetime.utcnow().isoformat()
-    }
-
-    return jsonify({
-        "success": True,
-        "source": "python-finops-bot",
-        "data": dashboard_data
-    })
 
 @app.route("/metrics", methods=["GET"])
 def metrics():
-    """
-    Backend → calls this
-    Provides dashboard metrics KPIs
-    Frontend expects:
-      - costTrend
-      - savingsRate
-      - efficiencyScore
-      - optimizationRate
-      - anomalyDetectionRate
-    """
+    """Expose unavailable KPIs as null rather than fabricated measurements."""
     try:
         optimization = orchestrator.run_optimization_analysis()
-
-        optimizations_found = optimization.get("optimizations_found", 0)
-        potential_savings = optimization.get("potential_monthly_savings", 0)
-
-        # Defensive calculations
-        efficiency_score = min(
-            100,
-            round((potential_savings / 1000) * 10, 1)
-        ) if potential_savings > 0 else 0
-
-        metrics = {
-            "costTrend": "+12.3%",  # replace later with real trend engine
-            "savingsRate": f"+{round((potential_savings / 5000) * 100, 1)}%",
-            "efficiencyScore": efficiency_score,
-            "optimizationRate": min(100, optimizations_found * 5),
-            "anomalyDetectionRate": 95.0
-        }
-
         return jsonify({
             "source": "python-finops-bot",
-            "data": metrics,
-            "timestamp": datetime.utcnow().isoformat()
+            "data": {
+                "costTrend": None,
+                "savingsRate": None,
+                "efficiencyScore": None,
+                "optimizationRate": None,
+                "anomalyDetectionRate": None,
+                "optimizationOpportunities": optimization.get("optimizations_found"),
+                "potentialMonthlySavings": optimization.get("potential_monthly_savings"),
+                "dataStatus": "partial",
+                "unavailableMetrics": [
+                    "costTrend",
+                    "savingsRate",
+                    "efficiencyScore",
+                    "optimizationRate",
+                    "anomalyDetectionRate"
+                ]
+            },
+            "timestamp": datetime.now(timezone.utc).isoformat()
         })
-
-    except Exception as e:
-        logging.exception("Metrics generation failed")
+    except Exception:
+        logger.exception("Metrics generation failed")
         return jsonify({
             "source": "python-finops-bot",
-            "error": str(e),
+            "error": "Metrics generation failed",
             "data": {}
         }), 500
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=7000)
+    app.run(host="127.0.0.1", port=7000)

@@ -22,7 +22,7 @@ class ResourceInventory {
     this.resourceId = data.resourceId || '';
     this.resourceType = ResourceInventory._normalizeResourceType(data.resourceType || ''); // 'ec2', 'rds', 'lambda', 's3', 'ebs', 'elb', 'cloudwatch'
     this.region = data.region || '';
-    this.accountId = data.accountId || '123456789012';
+    this.accountId = data.accountId || null;
     this.timestamp = data.timestamp || new Date().toISOString();
     
     // Cost and utilization data
@@ -72,6 +72,10 @@ class ResourceInventory {
     
     if (!this.region) {
       errors.push('region is required');
+    }
+
+    if (typeof this.accountId !== 'string' || !/^\d{12}$/.test(this.accountId)) {
+      errors.push('accountId must be a valid 12-digit AWS account ID');
     }
     
     if (typeof this.currentCost !== 'number' || this.currentCost < 0) {

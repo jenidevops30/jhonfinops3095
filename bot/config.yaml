@@ -196,9 +196,9 @@ backend_api:
 
 # Safety Configuration
 safety:
-  # DRY_RUN mode settings (default: false = live mode; set true for safe/no changes)
+  # DRY_RUN is fail-safe by default. Live execution must be explicitly enabled.
   dry_run:
-    default: false
+    default: true
     confirmation_required: true
     
   # Rollback configuration

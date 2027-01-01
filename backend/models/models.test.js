@@ -17,6 +17,7 @@ describe('Advanced FinOps Platform Models', () => {
         resourceId: 'i-1234567890abcdef0',
         resourceType: 'ec2',
         region: 'us-east-1',
+        accountId: '123456789012',
         currentCost: 100.50
       };
       
@@ -25,6 +26,7 @@ describe('Advanced FinOps Platform Models', () => {
       expect(resource.resourceId).toBe('i-1234567890abcdef0');
       expect(resource.resourceType).toBe('ec2');
       expect(resource.region).toBe('us-east-1');
+      expect(resource.accountId).toBe('123456789012');
       expect(resource.currentCost).toBe(100.50);
       expect(resource.timestamp).toBeDefined();
     });
@@ -37,6 +39,8 @@ describe('Advanced FinOps Platform Models', () => {
       expect(validation.errors).toContain('resourceId is required');
       expect(validation.errors).toContain('resourceType is required');
       expect(validation.errors).toContain('region is required');
+      expect(validation.errors).toContain('accountId must be a valid 12-digit AWS account ID');
+      expect(validation.errors).toContain('accountId must be a valid 12-digit AWS account ID');
     });
 
     test('should validate resource type', () => {
@@ -74,6 +78,7 @@ describe('Advanced FinOps Platform Models', () => {
       const data = {
         resourceId: 'i-1234567890abcdef0',
         region: 'us-east-1',
+        accountId: '123456789012',
         optimizationType: 'rightsizing',
         currentCost: 200.00,
         projectedCost: 150.00,
@@ -84,6 +89,7 @@ describe('Advanced FinOps Platform Models', () => {
       
       expect(optimization.resourceId).toBe('i-1234567890abcdef0');
       expect(optimization.region).toBe('us-east-1');
+      expect(optimization.accountId).toBe('123456789012');
       expect(optimization.optimizationType).toBe('rightsizing');
       expect(optimization.currentCost).toBe(200.00);
       expect(optimization.projectedCost).toBe(150.00);
@@ -122,6 +128,7 @@ describe('Advanced FinOps Platform Models', () => {
       
       expect(validation.isValid).toBe(false);
       expect(validation.errors).toContain('resourceId is required');
+      expect(validation.errors).toContain('accountId must be a valid 12-digit AWS account ID');
       expect(validation.errors).toContain('optimizationType is required');
     });
   });

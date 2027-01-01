@@ -17,7 +17,7 @@ class CostOptimization {
     this.optimizationId = data.optimizationId || this.generateId();
     this.resourceId = data.resourceId || '';
     this.region = data.region || '';
-    this.accountId = data.accountId || '123456789012';
+    this.accountId = data.accountId || null;
     this.timestamp = data.timestamp || new Date().toISOString();
     
     // Optimization details
@@ -136,6 +136,10 @@ class CostOptimization {
     
     if (!this.resourceId) {
       errors.push('resourceId is required');
+    }
+
+    if (typeof this.accountId !== 'string' || !/^\d{12}$/.test(this.accountId)) {
+      errors.push('accountId must be a valid 12-digit AWS account ID');
     }
     
     if (!this.optimizationType) {

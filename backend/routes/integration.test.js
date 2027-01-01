@@ -1,3 +1,4 @@
+process.env.FINOPS_SERVICE_TOKEN = 'test-token';
 const request = require('supertest');
 const app = require('../server');
 
@@ -8,9 +9,18 @@ describe('Integration Routes', () => {
     };
 
     describe('POST /api/optimization-analysis', () => {
+    test('should reject integration writes without service authentication', async () => {
+        const res = await request(app)
+            .post('/api/optimization-analysis')
+            .send(analysisPayload);
+        expect(res.statusCode).toBe(401);
+        expect(res.body.success).toBe(false);
+    });
+
         test('should accept optimization analysis', async () => {
             const res = await request(app)
                 .post('/api/optimization-analysis')
+                .set('Authorization', 'Bearer test-token')
                 .send(analysisPayload);
             expect(res.statusCode).toBe(200);
             expect(res.body.success).toBe(true);
@@ -20,6 +30,7 @@ describe('Integration Routes', () => {
         test('should accept optimization analysis via integration route', async () => {
             const res = await request(app)
                 .post('/api/integration/optimization-analysis')
+                .set('Authorization', 'Bearer test-token')
                 .send(analysisPayload);
             expect(res.statusCode).toBe(200);
         });
@@ -29,6 +40,7 @@ describe('Integration Routes', () => {
         test('should accept anomaly analysis', async () => {
             const res = await request(app)
                 .post('/api/anomaly-analysis')
+                .set('Authorization', 'Bearer test-token')
                 .send(analysisPayload);
             expect(res.statusCode).toBe(200);
             expect(res.body.success).toBe(true);
@@ -37,6 +49,7 @@ describe('Integration Routes', () => {
         test('should accept anomaly analysis via integration route', async () => {
             const res = await request(app)
                 .post('/api/integration/anomaly-analysis')
+                .set('Authorization', 'Bearer test-token')
                 .send(analysisPayload);
             expect(res.statusCode).toBe(200);
         });
@@ -46,6 +59,7 @@ describe('Integration Routes', () => {
         test('should accept budget analysis', async () => {
             const res = await request(app)
                 .post('/api/budget-analysis')
+                .set('Authorization', 'Bearer test-token')
                 .send(analysisPayload);
             expect(res.statusCode).toBe(200);
             expect(res.body.success).toBe(true);
@@ -54,6 +68,7 @@ describe('Integration Routes', () => {
         test('should accept budget analysis via integration route', async () => {
             const res = await request(app)
                 .post('/api/integration/budget-analysis')
+                .set('Authorization', 'Bearer test-token')
                 .send(analysisPayload);
             expect(res.statusCode).toBe(200);
         });
@@ -63,6 +78,7 @@ describe('Integration Routes', () => {
         test('should accept execution results', async () => {
             const res = await request(app)
                 .post('/api/execution-results')
+                .set('Authorization', 'Bearer test-token')
                 .send({ executed: true, result: 'success' });
             expect(res.statusCode).toBe(200);
             expect(res.body.success).toBe(true);
@@ -71,6 +87,7 @@ describe('Integration Routes', () => {
         test('should accept execution results via integration route', async () => {
             const res = await request(app)
                 .post('/api/integration/execution-results')
+                .set('Authorization', 'Bearer test-token')
                 .send({ executed: true, result: 'success' });
             expect(res.statusCode).toBe(200);
         });
@@ -80,6 +97,7 @@ describe('Integration Routes', () => {
         test('should accept workflow reports', async () => {
             const res = await request(app)
                 .post('/api/reports')
+                .set('Authorization', 'Bearer test-token')
                 .send({ reportType: 'daily', content: '...' });
             expect(res.statusCode).toBe(200);
             expect(res.body.success).toBe(true);
@@ -88,6 +106,7 @@ describe('Integration Routes', () => {
         test('should accept workflow reports via integration route', async () => {
             const res = await request(app)
                 .post('/api/integration/reports')
+                .set('Authorization', 'Bearer test-token')
                 .send({ reportType: 'daily', content: '...' });
             expect(res.statusCode).toBe(200);
         });
@@ -119,7 +138,8 @@ describe('Integration Routes', () => {
 
     describe('DELETE /api/integration/cleanup', () => {
         test('should cleanup old data', async () => {
-            const res = await request(app).delete('/api/integration/cleanup?olderThanDays=0');
+            const res = await request(app).delete('/api/integration/cleanup?olderThanDays=0')
+                .set('Authorization', 'Bearer test-token');
             // Using 0 to try and clear things we just added, though exact timing might vary.
             // The important thing is ensuring the call succeeds.
             expect(res.statusCode).toBe(200);
