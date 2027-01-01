@@ -127,6 +127,10 @@ app.use(bodyParser.json({ limit: '10mb' }));
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.json());
 
+// Protect every state-changing HTTP endpoint with the server-side service credential.
+// Browser clients must not receive this credential; user-facing auth is a separate follow-up.
+app.use(require('./middleware/require-service-token'));
+
 // Error handling middleware for JSON parsing
 app.use((error, req, res, next) => {
   if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
