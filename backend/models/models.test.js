@@ -40,6 +40,7 @@ describe('Advanced FinOps Platform Models', () => {
       expect(validation.errors).toContain('resourceType is required');
       expect(validation.errors).toContain('region is required');
       expect(validation.errors).toContain('accountId must be a valid 12-digit AWS account ID');
+      expect(validation.errors).toContain('accountId must be a valid 12-digit AWS account ID');
     });
 
     test('should validate resource type', () => {
