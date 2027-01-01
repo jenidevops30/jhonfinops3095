@@ -17,7 +17,7 @@ class CostOptimization {
     this.optimizationId = data.optimizationId || this.generateId();
     this.resourceId = data.resourceId || '';
     this.region = data.region || '';
-    this.accountId = data.accountId || '123456789012';
+    this.accountId = data.accountId || null;
     this.timestamp = data.timestamp || new Date().toISOString();
     
     // Optimization details
