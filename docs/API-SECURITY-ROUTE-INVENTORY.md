@@ -69,3 +69,10 @@ The integration router is also mounted at `/api/optimization-analysis`, `/api/an
 ## Verification limitations
 
 This is a static route declaration inventory. It does not establish runtime reachability, middleware order, object-level access checks, or test results. No application tests or live service checks are claimed by this document.
+
+
+## Implemented on this branch
+
+A shared Express middleware now runs before application route handlers and requires a server-side `FINOPS_SERVICE_TOKEN` for every `POST`, `PUT`, `PATCH`, and `DELETE` request. It uses constant-time token comparison, fails closed when the secret is absent or shorter than 32 characters, and leaves read-only requests and `GET /health` available. Regression tests cover the liveness exception, missing/invalid credentials, valid service credentials, and more than one mutation route.
+
+**Important limitation:** this is a transitional service-to-service gate. It does not establish end-user identity, tenant membership, or object-level authorisation. It is therefore not a complete browser-facing authorisation solution. The React application must not be given this token. Before enabling user-facing mutations, integrate a supported identity provider and enforce account-scoped permissions server-side. Sensitive read endpoints also need an explicit access policy.
