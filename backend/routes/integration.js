@@ -8,7 +8,37 @@
  */
 
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
+
+// Integration writes are reserved for the authenticated Python service.
+// Configure the same FINOPS_SERVICE_TOKEN in both services.
+router.use((req, res, next) => {
+  if (req.method !== 'POST' && req.method !== 'DELETE') return next();
+
+  const expected = process.env.FINOPS_SERVICE_TOKEN || '';
+  const authorization = req.get('Authorization') || '';
+  const supplied = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
+
+  if (!expected) {
+    return res.status(503).json({
+      success: false,
+      message: 'Integration authentication is not configured'
+    });
+  }
+
+  const expectedBuffer = Buffer.from(expected);
+  const suppliedBuffer = Buffer.from(supplied);
+  if (
+    suppliedBuffer.length !== expectedBuffer.length ||
+    !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)
+  ) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+
+  return next();
+});
+
 
 // In-memory storage for integration data
 let analysisResults = [];
