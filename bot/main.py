@@ -87,7 +87,7 @@ class AdvancedFinOpsOrchestrator:
 
         Args:
             region: AWS region to operate in
-            dry_run: If True, no actual AWS operations; if False, live; if None, use config (safety.dry_run.default)
+            dry_run: If True, no actual AWS operations; live mode requires explicit opt-in; if None, use fail-safe config
             config_file: Path to configuration file (None = use system/user/cwd lookup)
         """
         # Initialize structured logger
@@ -127,7 +127,7 @@ class AdvancedFinOpsOrchestrator:
 
             # dry_run: from config when None (safety.dry_run.default, default False = live)
             if dry_run is None:
-                dry_run = self.config_manager.get('safety.dry_run.default', False)
+                dry_run = self.config_manager.get('safety.dry_run.default', True)
 
             self.region = region
             self.dry_run = dry_run
@@ -149,7 +149,7 @@ class AdvancedFinOpsOrchestrator:
                 {'region': region, 'regions': self.aws_config.regions, 'config_file': self.config_manager.config_file}
             )
             self.safety_controls = SafetyControls(dry_run=dry_run)
-            self.http_client = HTTPClient()
+            self.http_client = HTTPClient(api_key=os.getenv('FINOPS_SERVICE_TOKEN'))
             
             # Initialize scheduler
             self.scheduler = FinOpsScheduler()
