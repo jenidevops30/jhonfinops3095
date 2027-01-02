@@ -433,7 +433,7 @@ pip install -r requirements.txt
 
 | Layer | Technologies |
 |-------|-------------|
-| **Bot** | Python 3.9+, boto3, scikit-learn, numpy, pandas, scipy, PyYAML, requests |
+| **Bot** | Python 3.12, Flask, boto3, scikit-learn, numpy, pandas, PyYAML, requests |
 | **Backend** | Node.js, Express 5, axios, cors, uuid, winston, ws, morgan |
 | **Frontend** | React 18, React Router 6, Recharts, Tailwind CSS, Lucide React, axios |
 | **Testing** | Jest, Supertest, fast-check, pytest, moto, hypothesis |

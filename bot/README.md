@@ -17,15 +17,15 @@ AWS cost optimization and FinOps automation: resource discovery, cost analysis, 
 
 ## Quick start (WSL / Linux)
 
-From the project root in your WSL terminal:
+The committed Python dependency lock is generated and validated with Python 3.12. Use Python 3.12 for the supported, reproducible setup. From the project root in your WSL terminal:
 
 ```bash
 # Create and activate virtual environment (do once)
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 
-# Install dependencies
-pip install -r requirements.txt
+# Install the hash-locked dependencies
+python -m pip install --require-hashes -r requirements.txt
 
 # Run the app
 python main.py --optimize --approve-low   # Full run: discover, analyze, execute low-risk optimizations
@@ -39,6 +39,18 @@ python main.py --dry-run                  # Safe mode: no changes (for testing)
 cd /path/to/advanced-finops-bot
 source .venv/bin/activate
 ```
+
+## Updating dependencies
+
+Edit direct runtime/test dependencies in `requirements.in`, then regenerate the fully pinned, hash-verified lock with the pinned tooling:
+
+```bash
+python -m pip install -r requirements-tools.txt
+pip-compile --generate-hashes --strip-extras --output-file=requirements.txt requirements.in
+python -m pip install --require-hashes -r requirements.txt
+```
+
+Commit `requirements.in` and the generated `requirements.txt` together. Do not hand-edit the generated lock file.
 
 ## Real-time / continuous data
 
