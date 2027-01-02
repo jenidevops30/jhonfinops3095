@@ -2,8 +2,6 @@ name: FinOps CI
 
 on:
   pull_request:
-    branches:
-      - feture/v1
   push:
     branches:
       - feture/v1
